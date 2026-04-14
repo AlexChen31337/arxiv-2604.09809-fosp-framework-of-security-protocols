@@ -1,188 +1,145 @@
 #!/usr/bin/env python3
 """
-FoSP Demo — Demonstrates all protocol categories from arXiv:2604.09809.
+FoSP Demo — Framework of Security Protocols
 
-Run with: uv run python demo.py
+Demonstrates all five protocol categories from arXiv:2604.09809.
 """
 
+import fosp
 from fosp.notation import Participant
 
-# Authentication
-from fosp.authentication import (
-    challenge_response_unilateral,
-    challenge_response_mutual,
-    needham_schroeder_symmetric,
-    timestamp_authentication,
-)
 
-# Key Agreement
-from fosp.key_agreement import (
-    diffie_hellman,
-    station_to_station,
-    mti_a0,
-    sigma_protocol,
-)
-
-# Privacy
-from fosp.privacy import (
-    oblivious_transfer_1_of_2,
-    private_information_retrieval,
-    secure_multiparty_sum,
-    schnorr_zkp,
-)
-
-# Anonymity
-from fosp.anonymity import (
-    onion_routing,
-    mix_network,
-    dc_net,
-    ring_signature,
-)
-
-# Fairness
-from fosp.fairness import (
-    optimistic_fair_exchange,
-    certified_email,
-    contract_signing,
-    non_repudiation_protocol,
-)
-
-
-def separator(title: str) -> None:
-    width = 70
-    print()
-    print("═" * width)
+def section(title: str) -> None:
+    print(f"\n{'='*70}")
     print(f"  {title}")
-    print("═" * width)
+    print(f"{'='*70}")
 
 
-def main() -> None:
-    # ── Create Participants ───────────────────────────────────────────
+def demo_authentication():
+    section("1. Authentication Protocols")
     alice = Participant("Alice", "Initiator")
     bob = Participant("Bob", "Responder")
-    trent = Participant("Trent", "TTP")
+    trent = Participant("Trent", "KDC")
 
-    # ── 1. AUTHENTICATION ─────────────────────────────────────────────
-    separator("AUTHENTICATION PROTOCOLS")
+    for name, fn in [
+        ("Needham-Schroeder", lambda: fosp.authentication.needham_schroeder(alice, bob, trent)),
+        ("Kerberos-like", lambda: fosp.authentication.kerberos_authentication(alice, bob, trent)),
+        ("X.509 Cert Auth", lambda: fosp.authentication.x509_mutual_auth(alice, bob, trent)),
+        ("Challenge-Response", lambda: fosp.authentication.challenge_response(alice, bob, mutual=True)),
+        ("SIGMA", lambda: fosp.authentication.sigma_protocol(alice, bob)),
+        ("Denning-Sacco", lambda: fosp.authentication.denning_sacco(alice, bob, trent)),
+    ]:
+        p = fn()
+        print(f"\n--- {name} ({len(p.steps)} steps) ---")
+        for prop in p.security_properties:
+            print(f"  • {prop}")
 
-    print("\n▸ Challenge-Response (Unilateral)")
-    p = challenge_response_unilateral(alice, bob)
-    print(p.summary())
 
-    print("\n▸ Mutual Challenge-Response (ISO/IEC 9798-2)")
-    p = challenge_response_mutual(alice, bob)
-    print(p.summary())
+def demo_key_agreement():
+    section("2. Key Agreement Protocols")
+    alice = Participant("Alice", "Initiator")
+    bob = Participant("Bob", "Responder")
 
-    print("\n▸ Needham-Schroeder Symmetric Key")
-    p = needham_schroeder_symmetric(alice, bob, trent)
-    print(p.summary())
+    for name, fn in [
+        ("Diffie-Hellman", lambda: fosp.key_agreement.diffie_hellman(alice, bob)),
+        ("Station-to-Station", lambda: fosp.key_agreement.station_to_station(alice, bob)),
+        ("MTI/A0", lambda: fosp.key_agreement.mti_a0(alice, bob)),
+        ("SIGMA Key Agreement", lambda: fosp.key_agreement.sigma_key_agreement(alice, bob)),
+    ]:
+        p = fn()
+        print(f"\n--- {name} ({len(p.steps)} steps) ---")
+        for prop in p.security_properties:
+            print(f"  • {prop}")
 
-    print("\n▸ Timestamp Authentication (Denning-Sacco)")
-    p = timestamp_authentication(alice, bob, trent)
-    print(p.summary())
 
-    # ── 2. KEY AGREEMENT ──────────────────────────────────────────────
-    separator("KEY AGREEMENT PROTOCOLS")
+def demo_privacy():
+    section("3. Privacy Protocols")
+    sender = Participant("Sender")
+    receiver = Participant("Receiver")
 
-    print("\n▸ Basic Diffie-Hellman")
-    p = diffie_hellman(alice, bob)
-    print(p.summary())
+    p1 = fosp.privacy.oblivious_transfer_1_of_2(sender, receiver, (b"Msg0", b"Msg1"), choice_bit=1)
+    print(f"\n--- Oblivious Transfer ({len(p1.steps)} steps) ---")
 
-    print("\n▸ Station-to-Station (STS)")
-    p = station_to_station(alice, bob)
-    print(p.summary())
+    p2 = fosp.privacy.private_information_retrieval(
+        Participant("Client"), Participant("Server"),
+        [b"R0", b"R1", b"R2", b"R3"], query_index=2)
+    print(f"--- PIR ({len(p2.steps)} steps) ---")
 
-    print("\n▸ MTI/A0 Key Agreement")
-    p = mti_a0(alice, bob)
-    print(p.summary())
+    p3 = fosp.privacy.secure_multiparty_sum(
+        [Participant(f"P{i+1}") for i in range(4)], [10, 20, 30, 40])
+    print(f"--- Secure MPC Sum ({len(p3.steps)} steps) ---")
 
-    print("\n▸ SIGMA (Sign-and-MAC)")
-    p = sigma_protocol(alice, bob)
-    print(p.summary())
+    p4 = fosp.privacy.schnorr_zkp(Participant("Prover"), Participant("Verifier"))
+    print(f"--- Schnorr ZKP ({len(p4.steps)} steps) ---")
+    for prop in p4.security_properties:
+        print(f"  • {prop}")
 
-    # ── 3. PRIVACY ────────────────────────────────────────────────────
-    separator("PRIVACY PROTOCOLS")
 
-    print("\n▸ 1-of-2 Oblivious Transfer")
-    m0 = b"Message Zero"
-    m1 = b"Message One"
-    p = oblivious_transfer_1_of_2(alice, bob, (m0, m1), choice_bit=1)
-    print(p.summary())
+def demo_anonymity():
+    section("4. Anonymity Protocols")
+    alice = Participant("Alice", "Sender")
+    bob = Participant("Bob", "Recipient")
 
-    print("\n▸ Private Information Retrieval (Trivial)")
-    db = [b"record_0", b"record_1", b"record_2", b"record_3", b"record_4"]
-    p = private_information_retrieval(alice, bob, db, query_index=3)
-    print(p.summary())
+    relays = [Participant(f"Relay{i+1}") for i in range(3)]
+    p1 = fosp.anonymity.onion_routing(alice, bob, relays, b"Hello through Tor!")
+    print(f"\n--- Onion Routing ({len(p1.steps)} steps) ---")
 
-    print("\n▸ Secure Multi-Party Sum")
-    carol = Participant("Carol", "Party")
-    dave = Participant("Dave", "Party")
-    p = secure_multiparty_sum([alice, bob, carol], [10, 25, 37])
-    print(p.summary())
+    mixes = [Participant(f"Mix{i+1}") for i in range(3)]
+    p2 = fosp.anonymity.mix_network(alice, bob, mixes, b"Anonymous message")
+    print(f"--- Mix Network ({len(p2.steps)} steps) ---")
 
-    print("\n▸ Schnorr Identification (ZKP)")
-    p = schnorr_zkp(alice, bob)
-    print(p.summary())
+    participants = [Participant(f"P{i+1}") for i in range(4)]
+    p3 = fosp.anonymity.dc_net(participants, sender_index=1, message_bit=1)
+    print(f"--- DC-Net ({len(p3.steps)} steps) ---")
 
-    # ── 4. ANONYMITY ──────────────────────────────────────────────────
-    separator("ANONYMITY PROTOCOLS")
+    ring = [Participant(f"Member{i+1}") for i in range(5)]
+    signer = Participant("Signer")
+    p4 = fosp.anonymity.ring_signature(signer, ring, b"Anonymous message")
+    print(f"--- Ring Signature ({len(p4.steps)} steps) ---")
+    for prop in p4.security_properties:
+        print(f"  • {prop}")
 
-    relay1 = Participant("Relay1", "Relay")
-    relay2 = Participant("Relay2", "Relay")
-    relay3 = Participant("Relay3", "Relay")
 
-    print("\n▸ Onion Routing (Tor-style)")
-    p = onion_routing(alice, bob, [relay1, relay2, relay3], b"Secret message through Tor")
-    print(p.summary())
+def demo_fairness():
+    section("5. Fairness Protocols")
+    alice = Participant("Alice", "Signer")
+    bob = Participant("Bob", "Verifier")
+    ttp = Participant("Trent", "TTP")
 
-    print("\n▸ Mix Network (Chaum Mixes)")
-    mix1 = Participant("Mix1", "Mix")
-    mix2 = Participant("Mix2", "Mix")
-    p = mix_network(alice, bob, [mix1, mix2], b"Anonymous message via mixnet")
-    print(p.summary())
+    p1 = fosp.fairness.optimistic_fair_exchange(alice, bob, ttp, b"Contract v1.0", b"Payment")
+    print(f"\n--- Optimistic Fair Exchange ({len(p1.steps)} steps) ---")
 
-    print("\n▸ DC-Net (Dining Cryptographers)")
-    p = dc_net([alice, bob, carol], sender_index=1, message_bit=1)
-    print(p.summary())
+    p2 = fosp.fairness.certified_email(
+        Participant("Sender"), Participant("Recipient"), ttp,
+        b"Certified email content.")
+    print(f"--- Certified Email ({len(p2.steps)} steps) ---")
 
-    print("\n▸ Ring Signature")
-    p = ring_signature(alice, [bob, carol], b"Anonymous statement")
-    print(p.summary())
+    p3 = fosp.fairness.contract_signing(
+        Participant("PartyA"), Participant("PartyB"), ttp,
+        b"Service Agreement 2026")
+    print(f"--- Contract Signing ({len(p3.steps)} steps) ---")
 
-    # ── 5. FAIRNESS ───────────────────────────────────────────────────
-    separator("FAIRNESS PROTOCOLS")
+    p4 = fosp.fairness.non_repudiation_protocol(
+        Participant("Sender"), Participant("Recipient"), ttp,
+        b"Non-repudiable message")
+    print(f"--- Non-Repudiation ({len(p4.steps)} steps) ---")
+    for prop in p4.security_properties:
+        print(f"  • {prop}")
 
-    print("\n▸ Optimistic Fair Exchange (OFE)")
-    p = optimistic_fair_exchange(alice, bob, trent, b"Alice's digital item", b"Bob's digital item")
-    print(p.summary())
 
-    print("\n▸ Certified Email Protocol")
-    p = certified_email(alice, bob, trent, b"Important certified email content")
-    print(p.summary())
+def main():
+    print(f"FoSP v{fosp.__version__} — Framework of Security Protocols")
+    print(f"Paper: {fosp.__paper__}")
 
-    print("\n▸ Contract Signing Protocol")
-    p = contract_signing(alice, bob, trent, b"Contract: Alice pays Bob 100 USD for services")
-    print(p.summary())
+    demo_authentication()
+    demo_key_agreement()
+    demo_privacy()
+    demo_anonymity()
+    demo_fairness()
 
-    print("\n▸ Non-Repudiation Protocol (Zhou-Gollmann)")
-    p = non_repudiation_protocol(alice, bob, trent, b"Non-repudiable message content")
-    print(p.summary())
-
-    # ── Summary ───────────────────────────────────────────────────────
-    separator("SUMMARY")
-    protocols = [
-        ("Authentication", 4),
-        ("Key Agreement", 4),
-        ("Privacy", 4),
-        ("Anonymity", 4),
-        ("Fairness", 4),
-    ]
-    print(f"\n  Total protocols demonstrated: {sum(c for _, c in protocols)}")
-    print("  Categories:")
-    for cat, count in protocols:
-        print(f"    • {cat}: {count} protocols")
-    print(f"\n  Reference: arXiv:2604.09809")
-    print()
+    print(f"\n{'='*70}")
+    print("  All demos completed successfully!")
+    print(f"{'='*70}")
 
 
 if __name__ == "__main__":

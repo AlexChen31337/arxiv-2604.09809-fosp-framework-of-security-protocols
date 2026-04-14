@@ -52,6 +52,7 @@ class PropertyType(Enum):
     STRONG_FAIRNESS = auto()
     OPTIMISTIC_FAIRNESS = auto()
     TIMELINESS = auto()
+    NON_REPUDIATION = auto()
 
 
 # ---------------------------------------------------------------------------

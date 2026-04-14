@@ -1,13 +1,16 @@
 """
 FoSP: Framework of Security Protocols
-Implementation based on arXiv:2604.09809
+======================================
+Reference implementation of classical and modern security protocols,
+organized into five categories:
 
-A comprehensive Python framework covering:
-- Authentication protocols
-- Key agreement protocols
-- Privacy protocols
-- Anonymity protocols
-- Fairness protocols
+  1. Authentication    — identity verification protocols
+  2. Key Agreement     — shared-secret establishment
+  3. Privacy           — confidentiality and integrity
+  4. Anonymity         — unlinkability and untraceability
+  5. Fairness          — non-repudiation and balanced exchange
+
+Based on arXiv:2604.09809.
 """
 
 from fosp.notation import (
