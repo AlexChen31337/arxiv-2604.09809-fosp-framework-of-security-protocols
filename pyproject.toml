@@ -1,0 +1,33 @@
+[project]
+name = "fosp"
+version = "0.1.0"
+description = "Python implementation of FoSP: Framework of Security Protocols (arXiv:2604.09809)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "Alex Chen", email = "alex.chen31337@gmail.com"},
+]
+keywords = ["security", "protocols", "cryptography", "authentication", "key-agreement", "privacy", "anonymity", "fairness"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security :: Cryptography",
+]
+
+[project.urls]
+Homepage = "https://github.com/AlexChen31337/arxiv-2604.09809-fosp-framework-of-security-protocols"
+Paper = "https://arxiv.org/abs/2604.09809"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["fosp"]
